@@ -160,6 +160,16 @@ export const agentConfigurations = pgTable("agent_configurations", {
   updatedAt: updatedAt(),
 });
 
+export const elevenlabsAgents = pgTable("elevenlabs_agents", {
+  companyId: companyId().primaryKey(),
+  browserAgentId: text("browser_agent_id").unique(),
+  phoneAgentId: text("phone_agent_id").unique(),
+  phoneNumberId: text("phone_number_id").unique(),
+  voiceId: text("voice_id").notNull(),
+  llm: text("llm").default("gemini-2.5-flash").notNull(),
+  updatedAt: updatedAt(),
+});
+
 export const calendarConnections = pgTable("calendar_connections", {
   id: id(),
   companyId: companyId().unique(),

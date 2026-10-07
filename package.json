@@ -23,10 +23,14 @@
     "db:test": "node --test scripts/db-smoke.test.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "elevenlabs:test": "node --conditions=react-server --import tsx scripts/elevenlabs.test.ts",
+    "elevenlabs:db:test": "node --conditions=react-server --import tsx --test scripts/elevenlabs-db.test.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.6",
+    "@elevenlabs/elevenlabs-js": "^2.71.0",
+    "@elevenlabs/react": "^1.17.0",
     "@next/env": "16.3.7",
     "@node-rs/argon2": "2.2.1",
     "better-auth": "1.7.6",

@@ -6,7 +6,7 @@ import { saveSettings } from "./actions";
 type Settings = { greeting: string; instructions: string; opensAt: string; closesAt: string; weekdays: number[];
   serviceName: string; durationMinutes: number; faqs: { question: string; answer: string }[]; enabled: boolean };
 
-export function ReceptionForm({ companyId, initial, canActivate }: { companyId: string; initial: Settings; canActivate: boolean }) {
+export function ReceptionForm({ companyId, initial, canActivate, managedExternally = false }: { companyId: string; initial: Settings; canActivate: boolean; managedExternally?: boolean }) {
   const [state, action, pending] = useActionState(saveSettings.bind(null, companyId), {});
   const days = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"];
   // React resets uncontrolled fields when an action returns, including validation errors.
@@ -57,12 +57,12 @@ export function ReceptionForm({ companyId, initial, canActivate }: { companyId: 
       </div>
     </section>
 
-    <div className="card border border-primary/20 bg-primary/5">
+    {!managedExternally && <div className="card border border-primary/20 bg-primary/5">
       <div className="card-body gap-3 p-5 sm:p-7">
         <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold"><input className="checkbox checkbox-primary" type="checkbox" name="enabled" defaultChecked={initial.enabled} disabled={!canActivate} />Activează Pam pentru numărul de test</label>
         {!canActivate && <p className="text-sm leading-relaxed text-base-content/65">Poți salva informațiile acum. Activarea devine disponibilă după configurarea conexiunii telefonice.</p>}
       </div>
-    </div>
+    </div>}
     {state.error && <p className="alert alert-error text-sm" role="alert">{state.error}</p>}
     {state.saved && <p className="alert alert-success text-sm" role="status">Configurarea a fost salvată.</p>}
     <div className="flex justify-end border-t border-base-300 pt-6">

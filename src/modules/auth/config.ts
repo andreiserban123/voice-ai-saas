@@ -17,7 +17,12 @@ export function createAuth(db: ReturnType<typeof getDb>, options: {
     appName: "Pam.ai",
     secret: options.secret,
     baseURL: options.baseURL,
-    trustedOrigins: [new URL(options.baseURL).origin],
+    trustedOrigins: [
+      new URL(options.baseURL).origin,
+      ...(process.env.NODE_ENV === "development"
+        ? ["http://localhost:3000", "http://127.0.0.1:3000"]
+        : []),
+    ],
     database: drizzleAdapter(db, {
       provider: "pg",
       transaction: true,

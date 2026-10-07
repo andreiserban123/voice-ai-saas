@@ -4,6 +4,8 @@ AI receptionist for businesses that need help answering calls, sharing informati
 
 **Current state:** email/password authentication, verification/reset emails, company onboarding and owner reception settings are implemented. Twilio Programmable Voice SIP and OpenAI Realtime are integrated through a persistent Node host. The protected dashboard reads stored calls and transcripts; bookings remain planned. Live handset audio remains unverified until credentials and public HTTPS are configured. See [first-call setup](docs/first-call.md) and [TODO.md](TODO.md).
 
+Romanian ElevenLabs reception is available in dashboard settings, with private browser microphone tests, confirmed caller intake, final transcript sync and native Twilio provisioning. See [ElevenLabs setup](docs/elevenlabs.md).
+
 Pam.ai is industry-neutral: each business supplies its own services, hours, FAQs and reception instructions. Caller intake requires contact details and a reason for the call; additional context is optional. Booking and human transfer remain planned.
 
 The interface uses Tailwind CSS and daisyUI with custom light and dark themes. The header toggle remembers the browser's preference; new visitors follow their system theme. Dashboard, authentication, reception settings and call transcripts share responsive cards and accessible form components.
@@ -63,6 +65,8 @@ npm run typecheck
 npm run auth:test
 npm run db:test
 npm run intake:test
+npm run elevenlabs:test
+npm run elevenlabs:db:test
 npm run voice:test
 npm run build
 npx playwright install chromium

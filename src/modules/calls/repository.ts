@@ -21,10 +21,10 @@ export async function getCallDetails(db: CallDatabase, tenant: TenantContext, ca
   return { call, transcript };
 }
 
-export async function receptionContext(db: CallDatabase, tenant: TenantContext) {
+export async function receptionContext(db: CallDatabase, tenant: TenantContext, preview = false) {
   const [company] = await db.select().from(companies).where(eq(companies.id, tenant.companyId));
   const [agent] = await db.select().from(agentConfigurations).where(eq(agentConfigurations.companyId, tenant.companyId));
-  if (!company || !agent?.enabled || agent.voiceProvider !== "openai") return null;
+  if (!company || !agent || (!preview && (!agent.enabled || agent.voiceProvider !== "openai"))) return null;
   const [hours, questions, offerings] = await Promise.all([
     db.select().from(businessHours).where(eq(businessHours.companyId, tenant.companyId)).orderBy(businessHours.weekday, businessHours.opensAt),
     db.select({ question: faqs.question, answer: faqs.answer }).from(faqs)

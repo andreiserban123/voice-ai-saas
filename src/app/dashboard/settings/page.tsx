@@ -7,6 +7,9 @@ import { requirePageSession } from "@/modules/auth/page-session";
 import { AccessError, listUserCompanies, requireCompanyAccess } from "@/modules/auth/access";
 import { getReceptionSettings } from "@/modules/companies/reception";
 import { readVoiceConfig } from "@/runtime/config";
+import { ElevenLabsPanel } from "./elevenlabs-panel";
+import { readElevenLabsConfig } from "@/modules/elevenlabs/config";
+import { getElevenAgent } from "@/modules/elevenlabs/service";
 import { ReceptionForm } from "./form";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
@@ -19,6 +22,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   });
   const settings = await getReceptionSettings(getDb(), access.tenant);
   const { config } = readVoiceConfig();
+  const elevenConfig = readElevenLabsConfig();
+  const elevenAgent = await getElevenAgent(getDb(), access.tenant);
   return <section className="mx-auto max-w-5xl">
     <Link className="btn btn-ghost btn-sm mb-7 -ml-3 gap-2 text-base-content/65" href={`/dashboard?company=${companyId}`}>
       <span aria-hidden="true">←</span> Înapoi la dashboard
@@ -34,7 +39,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         {settings.agent?.enabled ? "Recepție activată" : "În configurare"}
       </span>
     </div>
-    {config && <aside className="alert mb-8 border-primary/20 bg-primary/5 text-base-content shadow-none">
+    {config && settings.agent?.voiceProvider !== "elevenlabs" && <aside className="alert mb-8 border-primary/20 bg-primary/5 text-base-content shadow-none">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="size-5"><path d="m8 3 2 5-3 2a14 14 0 0 0 7 7l2-3 5 2v3a2 2 0 0 1-2 2C10 21 3 14 3 5a2 2 0 0 1 2-2h3Z" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </span>
@@ -42,7 +47,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <p className="mt-1 text-sm leading-relaxed text-base-content/65">După activare, sună acest număr pentru a vorbi cu Pam. Verifică și configurarea numărului în Twilio.</p>
       </div>
     </aside>}
-    <ReceptionForm companyId={companyId} canActivate={Boolean(config)} initial={{
+    <ElevenLabsPanel key={companyId} companyId={companyId} available={Boolean(elevenConfig.browser)} phoneAvailable={Boolean(elevenConfig.phone)} initial={{
+      voiceId: elevenAgent?.voiceId ?? process.env.ELEVENLABS_VOICE_ID ?? "", llm: elevenAgent?.llm ?? "",
+      ready: Boolean(elevenAgent?.browserAgentId), phoneConnected: Boolean(elevenAgent?.phoneNumberId && settings.agent?.enabled && settings.phone?.provider === "elevenlabs" && settings.phone.enabled),
+    }} />
+    <ReceptionForm managedExternally={settings.agent?.voiceProvider === "elevenlabs"} companyId={companyId} canActivate={Boolean(config)} initial={{
       greeting: settings.agent?.greeting ?? `Bună ziua! Ați sunat la ${access.company.name}. Sunt Pam.`,
       instructions: settings.agent?.instructions ?? "Preia solicitările clienților și răspunde din informațiile configurate.",
       opensAt: settings.hours[0]?.opensAt.slice(0, 5) ?? "09:00", closesAt: settings.hours[0]?.closesAt.slice(0, 5) ?? "17:00",

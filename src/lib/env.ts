@@ -14,6 +14,7 @@ export function getDatabaseEnv() {
   return result.data;
 }
 
+
 const authEnvSchema = z.object({
   AUTH_SECRET: z.string().min(32),
   AUTH_URL: z.url().refine((value) => {

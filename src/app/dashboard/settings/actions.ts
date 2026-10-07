@@ -6,6 +6,7 @@ import { getDb } from "@/db/client";
 import { getAuth } from "@/modules/auth/server";
 import { AccessError, requireCompanyAccess } from "@/modules/auth/access";
 import { receptionSettingsSchema, saveReceptionSettings } from "@/modules/companies/reception";
+import { configureElevenAgent, getElevenAgent } from "@/modules/elevenlabs/service";
 
 export async function saveSettings(companyId: string, _state: { error?: string; saved?: boolean }, form: FormData): Promise<{ error?: string; saved?: boolean }> {
   try {
@@ -19,6 +20,14 @@ export async function saveSettings(companyId: string, _state: { error?: string; 
     });
     if (!result.success) return { error: "Verifică salutul, serviciul, programul și cel puțin o întrebare cu răspuns." };
     await saveReceptionSettings(getDb(), access.tenant, result.data);
+    const eleven = await getElevenAgent(getDb(), access.tenant);
+    if (eleven?.browserAgentId) {
+      try { await configureElevenAgent(getDb(), access.tenant, { voiceId: eleven.voiceId, llm: eleven.llm }); }
+      catch {
+        revalidatePath("/dashboard"); revalidatePath("/dashboard/settings");
+        return { error: "Informațiile firmei au fost salvate, dar agentul vocal nu a putut fi actualizat. Folosește «Actualizează agentul» după restabilirea conexiunii." };
+      }
+    }
     revalidatePath("/dashboard"); revalidatePath("/dashboard/settings");
     return { saved: true };
   } catch (error) {
