@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { toolNames } from "@/modules/receptionist/names";
 import { getDb } from "@/db/client";
 import { getAuth } from "@/modules/auth/server";
 import { AccessError, requireCompanyAccess } from "@/modules/auth/access";
@@ -11,11 +12,12 @@ export const runtime = "nodejs";
 const providerId = z.string().regex(/^[A-Za-z0-9_-]{5,150}$/);
 const inputSchema = z.discriminatedUnion("action", [
   elevenSettingsSchema.extend({ action: z.literal("configure") }).strict(),
-  z.object({ action: z.literal("connect") }).strict(), z.object({ action: z.literal("start") }).strict(),
+  z.object({ action: z.literal("connect") }).strict(),
+  z.object({ action: z.literal("start"), settings: elevenSettingsSchema.strict().optional() }).strict(),
   z.object({ action: z.literal("disconnect") }).strict(),
   z.object({ action: z.literal("finish"), callId: z.uuid(), conversationId: providerId.optional() }).strict(),
   z.object({ action: z.literal("tool"), callId: z.uuid(), conversationId: providerId,
-    name: z.enum(["business_information", "save_caller_intake"]), invocationId: z.uuid(), arguments: z.unknown() }).strict(),
+    name: z.enum(toolNames), invocationId: z.uuid(), arguments: z.unknown() }).strict(),
   z.object({ action: z.literal("refresh"), callId: z.uuid() }).strict(),
 ]);
 function failure(error: unknown) {
@@ -48,7 +50,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ com
       case "configure": await configureElevenAgent(db, access.tenant, { voiceId: input.voiceId, llm: input.llm }); return Response.json({ ok: true });
       case "connect": return Response.json({ ok: true, phoneNumber: await connectElevenPhone(db, access.tenant) });
       case "disconnect": await disconnectElevenPhone(db, access.tenant); return Response.json({ ok: true });
-      case "start": return Response.json(await startBrowserCall(db, access.tenant), { headers: { "Cache-Control": "no-store" } });
+      case "start": return Response.json(await startBrowserCall(db, access.tenant, input.settings), { headers: { "Cache-Control": "no-store" } });
       case "tool": return Response.json(await runBrowserTool(db, access.tenant, input));
       case "finish": return Response.json({ complete: await finishBrowserCall(db, access.tenant, input.callId, input.conversationId) });
       case "refresh": {

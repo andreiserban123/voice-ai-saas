@@ -1,3 +1,4 @@
+import { Calendar } from "./calendar";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -11,7 +12,7 @@ import { getReceptionSettings } from "@/modules/companies/reception";
 import { formatCallTime } from "@/modules/calls/presentation";
 import { CallStatusBadge, DashboardIcon } from "./ui";
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ company?: string; day?: string; notice?: string }> }) {
   const session = await requirePageSession();
   const companies = await listUserCompanies(getDb(), session.user.id);
   const companyId = (await searchParams).company ?? companies[0]?.id;
@@ -56,7 +57,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <p className="mb-1 text-xs font-semibold tracking-widest text-primary uppercase">{isReady ? "Pregătită să răspundă" : "Primul tău apel"}</p>
             <h2 className="text-lg font-semibold text-base-content">{isReady ? "Pam este configurată pentru apeluri." : "O primire atentă începe aici."}</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-base-content/65">{isReady
-              ? `Numărul de test este ${reception.phone?.phoneNumber}. Apelurile preluate apar mai jos. Programările urmează.`
+              ? `Numărul de test este ${reception.phone?.phoneNumber}. Apelurile preluate apar mai jos.`
               : "Adaugă programul, serviciul și răspunsurile firmei, apoi activează numărul de test. Pam va avea toate informațiile pentru prima conversație."}</p>
           </div>
           {access.role === "owner" && <Link className="btn btn-primary self-start rounded-xl sm:shrink-0 sm:self-center" href={`/dashboard/settings?company=${companyId}`}>Configurează recepția →</Link>}
@@ -87,18 +88,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <span className="mt-6 flex items-center gap-2 text-xs text-base-content/50"><span className="size-1.5 rounded-full bg-base-content/30" aria-hidden="true" /> În așteptarea primului apel</span>
           </div>}
         </section>
-        <section className="card border border-base-300 bg-base-100 shadow-sm" aria-labelledby="appointments-title">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-6 py-5">
-            <div className="flex items-center gap-3"><DashboardIcon name="calendar" className="size-5 text-primary" /><h2 id="appointments-title" className="text-lg font-semibold">Programări</h2></div>
-            <span className="badge badge-ghost badge-sm">În curând</span>
-          </div>
-          <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-            <div className="mb-5 flex size-16 items-center justify-center rounded-2xl border border-base-300 bg-base-200/60 text-base-content/55"><DashboardIcon name="calendar" className="size-7" /></div>
-            <h3 className="max-w-64 text-lg font-semibold">Un calendar mai ușor de urmărit</h3>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-base-content/60">Programările confirmate telefonic vor apărea aici, împreună cu datele de contact și detaliile solicitării.</p>
-            <p className="mt-6 text-xs text-base-content/50">Integrarea cu calendarul urmează.</p>
-          </div>
-        </section>
+        <Calendar company={companyId} timezone={access.company.timezone} owner={access.role === "owner"} query={await searchParams} />
       </div>
       <footer className="flex flex-col gap-2 border-t border-base-300 pt-5 pb-3 text-xs text-base-content/50 sm:flex-row sm:justify-between"><p>Pam.ai · O primire atentă pentru fiecare client.</p><p className="flex items-center gap-1.5"><DashboardIcon name="clock" className="size-3.5" /> {access.company.timezone}</p></footer>
     </div>

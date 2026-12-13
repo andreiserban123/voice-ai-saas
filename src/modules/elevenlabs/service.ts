@@ -92,12 +92,12 @@ export async function disconnectElevenPhone(db: CallDatabase, tenant: TenantCont
   });
 }
 
-export async function startBrowserCall(db: CallDatabase, tenant: TenantContext) {
+export async function startBrowserCall(db: CallDatabase, tenant: TenantContext, settings?: { voiceId: string; llm: string }) {
   const { browser, provider } = configured();
-  const agent = await getElevenAgent(db, tenant);
-  if (!agent?.browserAgentId) throw new ElevenSetupError("Configurează mai întâi agentul ElevenLabs.");
+  const agent = settings ?? await getElevenAgent(db, tenant);
+  if (!agent) throw new ElevenSetupError("Alege o voce și un model conversațional.");
   // Refresh business information before every preview, including an existing phone agent.
-  await configureElevenAgent(db, tenant, agent);
+  const browserAgentId = await configureElevenAgent(db, tenant, agent);
   const callId = randomUUID();
   const call = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('pam-eleven-browser-calls'))`);
@@ -112,13 +112,13 @@ export async function startBrowserCall(db: CallDatabase, tenant: TenantContext) 
       .onConflictDoUpdate({ target: phoneConfigurations.phoneNumber, set: { updatedAt: now } }).returning();
     if (!phone) throw new Error("Browser configuration unavailable");
     const [created] = await tx.insert(calls).values({ id: callId, companyId: tenant.companyId, phoneConfigurationId: phone.id,
-      telephonyProvider: "browser", providerAccountId: agent.browserAgentId!, providerCallId: callId,
+      telephonyProvider: "browser", providerAccountId: browserAgentId, providerCallId: callId,
       voiceProvider: "elevenlabs", status: "active", startedAt: now, answeredAt: now }).returning();
     if (!created) throw new Error("Browser call unavailable");
     return created;
   });
   try {
-    const { token } = await provider.token(agent.browserAgentId);
+    const { token } = await provider.token(browserAgentId);
     return { callId, token, userId: browserIdentity(browser.AUTH_SECRET, tenant.companyId, callId), maxSeconds: browser.VOICE_MAX_SECONDS };
   } catch (error) { await finishCall(db, call, "failed"); throw error; }
 }

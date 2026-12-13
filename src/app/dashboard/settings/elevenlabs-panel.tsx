@@ -1,4 +1,5 @@
 "use client";
+import { toolNames } from "@/modules/receptionist/names";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -113,7 +114,9 @@ export function ElevenLabsPanel({ companyId, available, phoneAvailable, initial 
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microfonul necesită HTTPS sau localhost într-un browser compatibil.");
       const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
       microphone.getTracks().forEach((track) => track.stop());
-      const result = await request({ action: "start" });
+      if (!mounted.current) return;
+      const result = await request({ action: "start", settings: ready ? undefined : { voiceId, llm } });
+      if (mounted.current) setReady(true);
       created = { callId: result.callId }; session.current = created;
       if (!mounted.current) { session.current = null; void sync(created); return; }
       const { Conversation } = await import("@elevenlabs/react");
@@ -130,7 +133,7 @@ export function ElevenLabsPanel({ companyId, available, phoneAvailable, initial 
           const finished = session.current; session.current = null;
           if (finished) { if (mounted.current) setLastSession(finished); void sync(finished); }
         },
-        clientTools: Object.fromEntries(["business_information", "save_caller_intake"].map((name) => [name, async (args: unknown) => {
+        clientTools: Object.fromEntries(toolNames.map((name) => [name, async (args: unknown) => {
           const current = session.current;
           if (!current?.conversationId) return JSON.stringify({ ok: false, error: "call_not_connected" });
           try { return JSON.stringify(await request({ action: "tool", ...current, name, arguments: args, invocationId: crypto.randomUUID() })); }
@@ -156,6 +159,7 @@ export function ElevenLabsPanel({ companyId, available, phoneAvailable, initial 
     <div className="card-body gap-5 p-5 sm:p-7">
       <div><h2 id="eleven-title" className="text-xl font-semibold">Vorbește cu Pam în română</h2>
         <p className="mt-2 text-sm text-base-content/65">Alege vocea ElevenLabs și testează recepția folosind microfonul. Salvează mai întâi informațiile firmei din formularul de mai jos.</p></div>
+      <p className="text-sm font-medium">Testul vocal poate crea și modifica programări reale în calendarul firmei.</p>
       {!available && <p className="text-sm">Testul devine disponibil după configurarea cheii ElevenLabs pe server.</p>}
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid min-w-48 flex-1 gap-2 text-sm">Voce
@@ -179,7 +183,15 @@ export function ElevenLabsPanel({ companyId, available, phoneAvailable, initial 
       {selectedModel?.deprecated && <p className="text-sm text-base-content/65">ElevenLabs marchează acest model pentru retragere.{selectedModel.replacementModel && ` Înlocuitorul indicat: ${selectedModel.replacementModel}.`}</p>}
       <div className="flex flex-wrap items-center gap-3 border-t border-base-300 pt-5">
         {active ? <button className="btn btn-error" onClick={() => { void stop(); }} disabled={status === "connecting"}>Încheie conversația</button>
-          : <button className="btn btn-primary" onClick={start} disabled={!available || !ready || !modelAvailable || busy}>Pornește testul vocal</button>}
+          : <button className="btn btn-primary" onClick={start} disabled={!available || !voiceId.trim() || !modelAvailable || busy}>
+            {ready ? "Pornește testul vocal" : "Configurează și pornește testul vocal"}
+          </button>}
+        {!active && available && !ready && <p className="text-sm" role="status">
+          {!voiceId.trim() ? "Apasă «Încarcă vocile» și alege o voce." :
+            !llm ? "Alege un model conversațional." :
+            "La pornire, Pam salvează vocea și modelul alese pentru firmă."}
+          {initial.phoneConnected && " Modificările se aplică și recepției telefonice."}
+        </p>}
         <p className="text-sm text-base-content/65" role="status">{status === "connecting" ? "Se conectează…" : status === "connected" ? speaking ? "Pam vorbește…" : "Pam te ascultă…" : "Conversația este transcrisă. Testul folosește creditul ElevenLabs."}</p>
       </div>
       {messages.length > 0 && <div className="max-h-64 space-y-3 overflow-y-auto rounded-xl bg-base-200 p-4" aria-label="Conversație în timp real">

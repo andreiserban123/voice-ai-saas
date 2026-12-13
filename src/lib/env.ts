@@ -1,3 +1,4 @@
+import { smtpSchema } from "@/runtime/mail";
 import "server-only";
 import { z } from "zod";
 
@@ -22,12 +23,7 @@ const authEnvSchema = z.object({
     return !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash &&
       (url.protocol === "https:" || (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)));
   }),
-  SMTP_HOST: z.string().min(1),
-  SMTP_PORT: z.coerce.number().int().min(1).max(65535),
-  SMTP_SECURE: z.enum(["true", "false"]).default("false"),
-  SMTP_USER: z.string().optional(),
-  SMTP_PASSWORD: z.string().optional(),
-  SMTP_FROM: z.email(),
+  ...smtpSchema.shape,
 });
 
 export function getAuthEnv() {

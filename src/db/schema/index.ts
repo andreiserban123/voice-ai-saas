@@ -233,7 +233,7 @@ export const transcriptEntries = pgTable("transcript_entries", {
 export const appointments = pgTable("appointments", {
   id: id(),
   companyId: companyId(),
-  callId: uuid("call_id").notNull(),
+  callId: uuid("call_id"),
   serviceId: uuid("service_id").notNull(),
   calendarConnectionId: uuid("calendar_connection_id").notNull(),
   callerName: text("caller_name").notNull(),
