@@ -4,6 +4,8 @@ Pam supports Romanian ElevenAgents alongside the existing OpenAI SIP flow. The o
 
 ## Browser preview
 
+Run `npm run elevenlabs:check` after configuring the local environment to check model and voice availability. This only reads the catalogues. Agent write access and microphone audio are tested separately in the dashboard.
+
 1. Retain the existing authentication, SMTP and PostgreSQL configuration. Add `ELEVENLABS_API_KEY` to `.env.local` and restart the server. Never use a `NEXT_PUBLIC_` variable for this key.
 2. Run `npm run db:migrate` to create `elevenlabs_agents`, then `npm run dev`.
 3. Sign in as an owner and save the business greeting, hours, service and FAQs in reception settings.

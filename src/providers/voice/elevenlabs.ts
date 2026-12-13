@@ -65,7 +65,7 @@ export class ElevenLabsVoice {
     });
     const body = { name: `Pam · ${input.context.company.name} · ${input.phone ? "telefon" : "browser"}`,
       conversation_config: {
-        agent: { language: "ro", first_message: `${input.context.agent.greeting} Sunt un asistent virtual AI. Discuția este transcrisă pentru firmă.`,
+        agent: { language: "ro", first_message: `${input.context.agent.greeting.replace(/Sunt Pam\.\s*$/i, "").trim()} Sunt Pam, un asistent virtual AI. Discuția se transcrie pentru firmă. Cu ce vă pot ajuta?`,
           prompt: { prompt: buildInstructions(input.context), llm: input.llm, temperature: 0.3, timezone: input.context.company.timezone, tools } },
         tts: { voice_id: input.voiceId, model_id: "eleven_flash_v2_5" },
         conversation: { max_duration_seconds: input.maxSeconds, client_events: ["audio", "interruption", "user_transcript", "agent_response", "client_tool_call"] },

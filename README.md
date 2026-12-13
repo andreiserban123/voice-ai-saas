@@ -2,11 +2,11 @@
 
 AI receptionist for businesses that need help answering calls, sharing information and managing appointments: TypeScript, Next.js App Router, PostgreSQL, Drizzle and Zod in a modular monolith.
 
-**Current state:** email/password authentication, verification/reset emails, company onboarding and owner reception settings are implemented. Twilio Programmable Voice SIP and OpenAI Realtime are integrated through a persistent Node host. The protected dashboard reads stored calls and transcripts; bookings remain planned. Live handset audio remains unverified until credentials and public HTTPS are configured. See [first-call setup](docs/first-call.md) and [TODO.md](TODO.md).
+**Current state:** email/password authentication, verification/reset emails, company onboarding and owner reception settings are implemented. Twilio Programmable Voice SIP and OpenAI Realtime are integrated through a persistent Node host. The protected dashboard reads stored calls and transcripts and the internal [appointment calendar](docs/calendar.md). Live handset audio remains unverified until credentials and public HTTPS are configured. See [first-call setup](docs/first-call.md) and [TODO.md](TODO.md).
 
 Romanian ElevenLabs reception is available in dashboard settings, with private browser microphone tests, confirmed caller intake, final transcript sync and native Twilio provisioning. See [ElevenLabs setup](docs/elevenlabs.md).
 
-Pam.ai is industry-neutral: each business supplies its own services, hours, FAQs and reception instructions. Caller intake requires contact details and a reason for the call; additional context is optional. Booking and human transfer remain planned.
+Pam.ai is industry-neutral: each business supplies its own services, hours, FAQs and reception instructions. Caller intake requires contact details and a reason for the call; additional context is optional. Human transfer remains planned.
 
 The interface uses Tailwind CSS and daisyUI with custom light and dark themes. The header toggle remembers the browser's preference; new visitors follow their system theme. Dashboard, authentication, reception settings and call transcripts share responsive cards and accessible form components.
 

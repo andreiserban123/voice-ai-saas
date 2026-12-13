@@ -1,0 +1,1 @@
+ALTER TABLE "appointments" ALTER COLUMN "call_id" DROP NOT NULL;

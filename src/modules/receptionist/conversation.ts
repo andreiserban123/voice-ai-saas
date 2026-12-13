@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { calendarTool, calendarTools } from "@/modules/appointments/voice";
 import type { ReceptionContext, StoredCall, CallDatabase } from "@/modules/calls/repository";
 import { saveIntake } from "@/modules/calls/repository";
 import { callerIntakeSchema } from "@/modules/calls/schemas";
@@ -6,6 +7,7 @@ import { callerIntakeSchema } from "@/modules/calls/schemas";
 const confirmedIntake = callerIntakeSchema.extend({ confirmedByCaller: z.literal(true) }).strict();
 
 export const receptionistTools = [
+  ...calendarTools,
   { name: "business_information", description: "Returnează programul, serviciile și întrebările frecvente ale firmei curente.",
     parameters: { type: "object", properties: {}, additionalProperties: false } },
   { name: "save_caller_intake", description: "Salvează numele, telefonul de contact și motivul apelului numai după confirmarea explicită a apelantului.",
@@ -22,7 +24,7 @@ export function businessInformation(context: ReceptionContext) {
   return { name: context.company.name, timezone: context.company.timezone,
     hours: context.hours.map((hours) => ({ day: weekdays[hours.weekday], opensAt: hours.opensAt, closesAt: hours.closesAt })),
     closedOnUnlistedDays: true, faqs: context.questions, services: context.services,
-    bookingAvailable: false, humanTransferAvailable: false,
+    humanTransferAvailable: false,
   };
 }
 
@@ -32,7 +34,13 @@ export function buildInstructions(context: ReceptionContext) {
     "La început spune salutul configurat și precizează că ești un asistent virtual AI și că discuția este transcrisă pentru firmă.",
     "Răspunde numai din informațiile firmei. Folosește business_information când ai nevoie de program, servicii sau FAQ-uri.",
     "Dacă nu știi un răspuns, spune asta și oferă să preiei o solicitare pentru firmă. Nu inventa prețuri, disponibilitate sau politici.",
-    "Acest prim test nu poate face programări și nu poate transfera apeluri. Nu afirma că ai rezervat sau transferat. Poți salva o cerere de revenire.",
+    "Folosește dumneavoastră. Pune o singură întrebare scurtă pe rând. Nu repeta salutul, informațiile deja primite sau termenii tehnici. Citește orele firesc.",
+    "Pentru programări, întreabă «Sigur, pentru ce serviciu doriți programarea?» dacă nu știi deja. Consultă calendar_services pentru data de azi, servicii și personal. Folosește doar identificatorii primiți. Clarifică datele ambigue.",
+    "Întreabă când ar prefera să vină. Verifică prin calendar_slots înainte de a propune cel mult două ore apropiate. Dacă nu găsești loc, cere altă dată. Nu confunda programul firmei cu disponibilitatea.",
+    "După alegerea orei cere numele și telefonul. Oferă opțional confirmare prin e-mail, cu cod de modificare. Recitește serviciul, data completă, ora, persoana și datele de contact. Cere acord explicit înainte de calendar_create. Nu salva separat o solicitare pentru o rezervare.",
+    "Pentru anulare sau mutare cere data inițială, telefonul și codul de zece cifre din e-mail. Verifică noua oră pentru mutare. Repetă schimbarea și cere acord înainte de calendar_change. Nu dezvălui datele altor persoane.",
+    "Anunță doar rezultatul întors cu ok=true și starea primită. Spune că ai trimis e-mailul numai dacă emailSent=true. La conflict verifică din nou. Dacă lipsește codul, serviciul sau accesul la calendar, oferă o cerere de revenire. Nu transfera apeluri.",
+    "Următorii pași se aplică solicitărilor de revenire:",
     "Cere pe rând numele, numărul de contact și motivul apelului. Caller ID nu este un număr confirmat.",
     "Recitește datele și cere confirmarea explicită. Doar apoi folosește save_caller_intake cu confirmedByCaller=true.",
     "Dacă apelantul corectează datele, cere din nou confirmarea și salvează corecția. Nu anunța salvarea înainte ca instrumentul să returneze ok=true.",
@@ -49,6 +57,7 @@ export async function executeReceptionistTool(db: CallDatabase, call: StoredCall
     if (!z.object({}).strict().safeParse(invocation.arguments).success) return { ok: false, error: "invalid_arguments" };
     return { ok: true, information: businessInformation(context) };
   }
+  if (calendarTools.some(tool => tool.name === invocation.name)) return calendarTool(db, call, context, invocation);
   if (invocation.name !== "save_caller_intake") return { ok: false, error: "unknown_tool" };
   const input = confirmedIntake.safeParse(invocation.arguments);
   if (!input.success) return { ok: false, error: "invalid_or_unconfirmed_intake", instruction: "Cere date valide și confirmarea explicită a apelantului." };

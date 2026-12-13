@@ -108,7 +108,7 @@ test("signup, SMTP verification, onboarding, tenant access, logout and password 
     await expect(firstFaq.getByRole("textbox", { name: "Răspuns", exact: true })).toHaveValue("Strada Exemplu 1, București.");
     await page.getByLabel("Închidere", { exact: true }).fill("17:00");
     await page.getByRole("button", { name: "Salvează configurarea", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Configurarea a fost salvată");
+    await expect(page.locator("form").getByRole("status")).toContainText("Configurarea a fost salvată");
     await page.reload();
     await expect(page.getByLabel("Serviciu oferit", { exact: true })).toHaveValue("Consultație inițială");
     await expect(page.getByRole("group", { name: "Întrebare frecventă 1", exact: true }).getByRole("textbox", { name: "Răspuns", exact: true })).toHaveValue("Strada Exemplu 1, București.");
